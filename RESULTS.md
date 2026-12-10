@@ -62,6 +62,16 @@ Generated completely offline from the completed crawl data by **`PythonRuleBased
 
 ---
 
-## Crawl Warnings & Limitations Observed
-- **Crawl Warnings / Errors**: `0` warnings and `0` errors during the 10-page crawl.
+## Automated Testing & Export Verification
+
+- **Pytest Suite (`pytest -v`)**: **24 passed** (0 failed) across `tests/test_ai.py`, `tests/test_api.py`, `tests/test_crawler.py`, `tests/test_scoring.py`, and `tests/test_seo.py` using mocked HTTP/DNS and `sample_data/sample.html`.
+- **Key-Free Startup Verification**: Tested FastAPI (`GET /health` -> `200 OK`, `POST /api/audit` -> `200 OK`) and Streamlit (`http://127.0.0.1:8501` -> `200 OK`) with `GEMINI_API_KEY` unset.
+- **JSON & CSV Export Verification**: Verified valid JSON serialization (`AuditResponse`) and CSV summary generation (`build_csv_summary`) containing overview, metric scores, page-level title/meta details, and recommendations.
+
+---
+
+## Crawl Warnings & Known Issues
+- **Crawl Warnings / Errors**: `0` warnings and `0` errors during the 10-page crawl of `https://streamlit.io`.
 - **Scope Limitation**: Bounded to `max_pages = 10` and `max_depth = 2` to complete cleanly in one request.
+- **Known Issue — Header Subheading Before H1**: Sites that place an `<h4>` inside a top navigation dropdown before the main hero `<h1>` (as observed on all 10 pages of `streamlit.io`) trigger a `"First heading on the page is H4 instead of H1"` hierarchy warning.
+- **Known Issue — Static HTML Only**: Client-side JavaScript-rendered content (SPAs without SSR) is not executed by `requests` + `BeautifulSoup4`.

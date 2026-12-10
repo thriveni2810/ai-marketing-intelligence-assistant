@@ -171,4 +171,4 @@ After running an audit in the Streamlit dashboard, scroll to **Export Audit Repo
 
 ## 16. Project Limitations & Future Improvements
 
-See [LIMITATIONS.md](file:///C:/Users/boddu/OneDrive/Desktop/ai-marketing-intelligence-assistant/LIMITATIONS.md) for the complete list of current technical limitations (static HTML crawling, rule-based recommendation scope, no rich-result guarantee) and planned future improvements (optional Gemini/LLM integration, headless JS rendering, expanded SEO checks, and historical audit tracking).
+See [LIMITATIONS.md](LIMITATIONS.md) for the complete list of current technical limitations (static HTML crawling, rule-based recommendation scope, no rich-result guarantee) and planned future improvements (optional Gemini/LLM integration, headless JS rendering, expanded SEO checks, and historical audit tracking).
