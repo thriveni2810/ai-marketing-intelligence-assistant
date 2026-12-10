@@ -21,7 +21,8 @@ def test_health_endpoint() -> None:
     body = response.json()
     assert body["status"] == "healthy"
     assert body["service"] == "AI Marketing Intelligence Assistant"
-    assert "gemini_configured" in body
+    assert body["recommendation_engine"] == "python_rule_based"
+    assert body["external_api_key_required"] is False
 
 
 def test_audit_missing_url_returns_422() -> None:
@@ -92,6 +93,7 @@ def test_audit_success_with_mocked_crawler(monkeypatch: pytest.MonkeyPatch) -> N
         crawled_urls=["https://example.com/", "https://example.com/pricing"],
     )
 
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr("app.crawler.crawler.WebsiteCrawler.crawl", lambda self, url: mock_result)
 
     response = client.post("/api/audit", json={"url": "https://example.com"})
@@ -101,7 +103,10 @@ def test_audit_success_with_mocked_crawler(monkeypatch: pytest.MonkeyPatch) -> N
     assert body["overall_seo_score"] > 0
     assert body["title_and_meta"]["pages_analyzed"] == 2
     assert body["broken_internal_links"]["broken_links_count"] == 0
+    assert body["recommendations"]["source"] == "python_rule_based"
+    assert body["recommendations"]["requires_api_key"] is False
     assert body["recommendations"]["recommendations"]
+    assert body["recommendations"]["recommendations"][0]["seo_metric"] == "AI Search Readiness"
 
     csv_output = build_csv_summary(body)
     assert "Overall SEO Score" in csv_output
@@ -140,3 +145,4 @@ def test_sample_html_fixture_end_to_end(monkeypatch: pytest.MonkeyPatch) -> None
     body = response.json()
     assert body["overall_seo_score"] == 100.0
     assert "Organization" in body["ai_search_readiness"]["detected_schema_types"]
+    assert body["recommendations"]["recommendations"] == []
