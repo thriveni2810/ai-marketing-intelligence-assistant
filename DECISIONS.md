@@ -1,43 +1,46 @@
-# Technical Design Decisions
+# Design Decisions
 
-## 1. Why an External Gemini API Was Not Made Mandatory
+## 1. Recommendation Engine: Rule-Based Instead of LLM
 
-- Requiring a paid or personal `GEMINI_API_KEY` creates a setup barrier and may cause failures when keys are unavailable, expired, or rate-limited.
-- Running the system locally, except for crawling the target website, ensures reliable evaluation in offline demonstrations, automated CI tests, and beginner environments.
+The project brief suggests using an LLM to convert SEO audit findings into actionable recommendations. I chose a deterministic Python rule-based recommendation engine (`app/ai/recommendations.py`) instead.
 
-## 2. Why a Python Recommendation Engine Was Selected
+**Reasons:**
+- No external AI API key or paid subscription is required.
+- Recommendations are based on actual audit findings, reducing unsupported suggestions.
+- Outputs are consistent and easy to test.
+- The `BaseRecommendationEngine` abstraction allows an LLM-based engine to be added in the future.
 
-- `PythonRuleBasedRecommendationEngine` (`app/ai/recommendations.py`) directly analyzes structured metrics produced by `app/seo/` and generates deterministic, repeatable recommendations.
-- Keeping it behind a `BaseRecommendationEngine` interface preserves modularity, allowing an optional LLM provider to be integrated later without changing API routes or UI code.
+**Trade-off:** The rule-based engine cannot generate customized marketing content or understand brand tone like an LLM, but it provides reliable, evidence-based recommendations. All metric values and the overall score come from the crawler, not from any model.
 
-## 3. Why Rule-Based Recommendations Are Appropriate
+## 2. Key Assumptions
 
-- Each SEO issue detected by the application, such as missing titles, invalid meta descriptions, broken internal links, heading problems, missing image ALT text, and invalid JSON-LD, can be mapped to actionable recommendations supported by audit evidence.
-- Rule-based logic avoids fabricated findings and makes recommendations predictable and explainable.
-- Clean audits return an empty recommendation list (`[]`) when no actionable issues are detected.
+- The crawler uses Requests and BeautifulSoup, so JavaScript-rendered content is not captured.
+- The crawler is designed to respect `robots.txt` and block private or loopback addresses for SSRF protection.
+- Crawling is limited to 30 pages and depth 3 by default. The streamlit.io audit used 10 pages and depth 2.
+- Timeouts are reported separately as inaccessible links; only HTTP 4xx/5xx responses are treated as broken links.
 
-## 4. Why the Five SEO Metrics Were Selected
+## 3. Unclear or Missing in the Brief, and How I Resolved It
 
-- **Title Tag and Meta Description:** Important for search-result presentation.
-- **Broken Internal Links:** Important for website navigation and crawlability.
-- **Heading Structure (H1–H6):** Helps organize page content and improve accessibility.
-- **Image Optimization (ALT Text):** Supports accessibility and image understanding.
-- **AI Search Readiness (JSON-LD / Schema.org):** Helps search engines and other systems understand structured website information.
+- **Scoring formula:** Not defined, so I selected the weights explained in Section 4.
+- **LLM step:** Treated as a recommendation approach rather than a dependency for calculating SEO metrics, as explained in Section 1.
+- **Internal link:** Not explicitly defined, so I treated links belonging to the same website as the audited URL as internal.
 
-## 5. Why the Scoring Weights Were Chosen
+## 4. Metric Selection and Scoring
 
-- **Title and Meta (30%)** and **Broken Internal Links (25%)** receive 55% of the total weight because they represent important SEO fundamentals.
-- **Heading Structure (15%)**, **Image Optimization (15%)**, and **AI Search Readiness (15%)** share the remaining 45%.
+The five SEO metrics are:
 
-## 6. How Unavailable or Unverified Metrics Are Handled
+1. Title and Meta Description – 30%
+2. Broken Internal Links – 25%
+3. Heading Structure – 15%
+4. Image ALT Text Optimization – 15%
+5. AI Search Readiness (JSON-LD / Schema.org) – 15%
 
-- Unavailable metrics return `score = None` rather than automatically receiving a perfect score of 100.
-- The scoring module excludes unavailable metrics and proportionally redistributes the weights among the available metrics.
-- The adjusted weighting is disclosed through `formula_explanation`.
-- Timed-out internal links are reported separately under `inaccessible_links` and are not incorrectly classified as confirmed HTTP 404 or 500 errors.
+The two mandatory metrics carry the most weight. If a metric cannot be evaluated, its weight is excluded and the remaining weights are proportionally rescaled.
 
-## 7. Three Technical Decisions to Improve With More Time
+I selected the three additional metrics because heading structure improves content organization, ALT text supports accessibility, and structured data helps search engines and other automated systems interpret webpage content.
 
-1. **Headless Browser Rendering:** Add an optional Playwright integration for JavaScript-rendered single-page applications.
-2. **Asynchronous Background Audits:** Support background crawl jobs with progress updates instead of relying only on a synchronous HTTP request.
-3. **Expanded Asset and Speed Checks:** Inspect broken image source URLs, image sizes, XML sitemaps, and Core Web Vitals indicators.
+## 5. Three Choices I Would Most Revisit
+
+1. **Rule engine instead of an LLM:** Add an optional LLM engine for customized content and copy suggestions.
+2. **Static HTML crawling only:** Integrate Playwright to support JavaScript-heavy websites.
+3. **Synchronous audits:** Move to background jobs with progress updates for long-running crawls.
