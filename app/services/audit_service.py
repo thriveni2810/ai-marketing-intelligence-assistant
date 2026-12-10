@@ -52,13 +52,11 @@ def run_website_audit(
     recommendations = generate_recommendations(
         website_url=crawl_result.effective_root_url,
         pages_crawled=len(crawl_result.pages),
-        scoring=scoring_breakdown,
         title_meta=title_meta,
         broken_links=broken_links,
         headings=headings,
         images=images,
         structured_data=structured_data,
-        settings=resolved_settings,
     )
 
     return AuditResponse(

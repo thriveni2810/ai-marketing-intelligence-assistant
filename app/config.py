@@ -1,4 +1,4 @@
-"""Application configuration loaded from environment variables."""
+"""Application configuration loaded from environment variables (no external API key required)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,6 @@ load_dotenv()
 class Settings:
     """Immutable runtime settings for the application."""
 
-    gemini_api_key: str
-    gemini_model: str
     crawler_max_pages: int
     crawler_max_depth: int
     crawler_timeout_seconds: int
@@ -51,8 +49,6 @@ def _parse_float(env_name: str, default: float, minimum: float = 0.0) -> float:
 def get_settings() -> Settings:
     """Build Settings from current environment variables."""
     return Settings(
-        gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
         crawler_max_pages=_parse_int("CRAWLER_MAX_PAGES", 30, minimum=1),
         crawler_max_depth=_parse_int("CRAWLER_MAX_DEPTH", 3, minimum=0),
         crawler_timeout_seconds=_parse_int("CRAWLER_TIMEOUT_SECONDS", 10, minimum=1),
@@ -67,7 +63,7 @@ def get_settings() -> Settings:
 
 
 def configure_logging(level: str | None = None) -> None:
-    """Configure root logger cleanly without exposing secrets."""
+    """Configure root logger cleanly."""
     resolved_level = (level or get_settings().log_level).upper()
     numeric_level = getattr(logging, resolved_level, logging.INFO)
     logging.basicConfig(

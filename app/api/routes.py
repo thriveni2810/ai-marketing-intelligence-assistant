@@ -7,7 +7,6 @@ import logging
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
 
-from app.config import get_settings
 from app.crawler.crawler import CrawlNetworkError, CrawlTimeoutError
 from app.crawler.url_utils import SSRFSecurityError, URLValidationError
 from app.schemas.audit import AuditRequest, AuditResponse, ErrorResponse
@@ -25,14 +24,12 @@ def _error_response(status_code: int, error: str, detail: str) -> JSONResponse:
 
 @router.get("/health", tags=["Health"], summary="Application health check")
 def health_check() -> dict[str, object]:
-    """Return service health status without exposing secrets."""
-    settings = get_settings()
-    api_key = settings.gemini_api_key.strip().lower()
-    gemini_configured = bool(api_key) and api_key not in {"your_api_key_here", "replace_me"}
+    """Return service health status."""
     return {
         "status": "healthy",
         "service": "AI Marketing Intelligence Assistant",
-        "gemini_configured": gemini_configured,
+        "recommendation_engine": "python_rule_based",
+        "external_api_key_required": False,
     }
 
 
