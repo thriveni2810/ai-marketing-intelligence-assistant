@@ -4,7 +4,7 @@
 - **Target Website**: `https://streamlit.io` (normalized to `https://streamlit.io/`)
 - **Reason for Selection**: Streamlit is a real, publicly accessible software product website with marketing landing pages, navigation links, product visuals, and Schema.org metadata—making it a realistic test case for a marketing team auditing product SEO and AI search readiness.
 - **Audit Configuration**: `max_pages = 10`, `max_depth = 2`, `request_delay = 0.2s`
-- **Audit Timestamp (UTC)**: `2026-12-10T13:57:44.145932+00:00`
+- **Audit Timestamp (UTC)**: `2026-12-10T14:02:48.854856+00:00`
 - **Pages Crawled**: `10` (Failed: `0`)
 
 ---
@@ -53,15 +53,15 @@
 
 ## Generated Recommendations (Actual Execution Output)
 
-Because `GEMINI_API_KEY` was not set in the local environment during this run, the application automatically used its **deterministic Python rule-based fallback**:
+Generated completely offline from the completed crawl data by **`PythonRuleBasedRecommendationEngine`** (`source: "python_rule_based"`, `requires_api_key: false`):
 
-1. **[High Priority]** *Standardize H1 heading tags across pages* — Evidence: `1 page(s) lack an H1 and 0 page(s) have multiple H1 tags (e.g., https://streamlit.io/become-a-creator).` Action: Ensure every page has one descriptive H1 and demote secondary section headers to H2/H3.
-2. **[Medium Priority]** *Optimize title tag and meta description lengths* — Evidence: `Detected 1 short and 0 long titles (e.g., https://streamlit.io/playground).` Action: Expand the `/playground` title to 30–60 characters.
-3. **[Medium Priority]** *Add Schema.org JSON-LD structured data to key pages* — Evidence: `2 of 10 crawled page(s) had no detected JSON-LD or Schema.org markup.` Action: Add appropriate JSON-LD templates (`WebSite` / `SoftwareApplication` / `Organization`) to `/become-a-creator` and `/playground`.
+1. **[High Priority | Heading Structure]** *Add a primary H1 heading to 1 page(s)* — Evidence: `Pages with 0 H1 tags: https://streamlit.io/become-a-creator.` Solution: Add one descriptive `<h1>` near the top of the main content area.
+2. **[Medium Priority | Heading Structure]** *Fix heading hierarchy and empty headings on 10 page(s)* — Evidence: `Detected 0 empty heading(s) and structural jumps across 10 page(s) (e.g., https://streamlit.io/: First heading on the page is H4 instead of H1.).` Solution: Place the primary `H1` before lower-level headings and avoid skipping heading levels.
+3. **[Medium Priority | AI Search Readiness]** *Evaluate and add Schema.org structured data on 2 page(s)* — Evidence: `2 of 10 page(s) lacked JSON-LD/Schema.org markup (e.g., https://streamlit.io/become-a-creator, https://streamlit.io/playground).` Solution: Add valid JSON-LD tailored to those templates.
+4. **[Medium Priority | Title Tag and Meta Description]** *Adjust 1 title tag(s) outside the 30-60 character target* — Evidence: `Found 1 short (<30) and 0 long (>60) titles: https://streamlit.io/playground (22 chars, too_short).` Solution: Expand the title to 30–60 characters.
 
 ---
 
 ## Crawl Warnings & Limitations Observed
 - **Crawl Warnings / Errors**: `0` warnings and `0` errors during the 10-page crawl.
-- **Scope Limitation**: Bounded to `max_pages = 10` and `max_depth = 2` to complete cleanly in one request; deeper blog or documentation subdomains were intentionally excluded by same-host and depth limits.
-- **No Gemini Live Key**: Recommendations above came from the verified Python fallback; live Gemini phrasing requires configuring `GEMINI_API_KEY` in `.env`.
+- **Scope Limitation**: Bounded to `max_pages = 10` and `max_depth = 2` to complete cleanly in one request.

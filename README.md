@@ -1,6 +1,7 @@
 # AI Marketing Intelligence Assistant
 
-An AI-powered website SEO auditing and marketing intelligence application built with **Python**, **FastAPI**, **Streamlit**, **Plotly**, and the **Google Gemini API**.
+An SEO auditing and marketing intelligence application built with **Python**, **FastAPI**, **Streamlit**, and **Plotly**.  
+**No external API key, paid AI service, or external LLM is required**—the entire application runs locally except for fetching the target website during crawling.
 
 ## Project Objectives
 
@@ -9,7 +10,7 @@ A marketing manager can enter a product website URL and run an end-to-end techni
 2. Evaluates five core SEO metrics with transparent, deterministic Python formulas.
 3. Computes an overall 0–100 SEO score using fixed weights.
 4. Displays page-level findings and interactive visualizations in a clean dashboard.
-5. Uses Google Gemini (with a deterministic Python fallback when no API key is available) to translate real audit findings into prioritized weekly recommendations.
+5. Uses a built-in Python rule-based recommendation engine to translate verified audit findings into prioritized weekly action items.
 6. Exports complete reports in JSON and CSV formats.
 
 ## Features
@@ -22,22 +23,22 @@ A marketing manager can enter a product website URL and run an end-to-end techni
   4. **Image Optimization (15%)**: Measures missing `alt` attributes, descriptive ALT text, and distinguishes decorative empty `alt=""` from hard missing-ALT errors.
   5. **AI Search Readiness / Structured Data (15%)**: Validates `<script type="application/ld+json">` syntax and detects `Schema.org` types (`Organization`, `Product`, `WebSite`, `BreadcrumbList`, `Article`, etc.).
 - **Weighted Overall SEO Score (0–100)**: Transparent formula with score interpretation (`Excellent`, `Good`, `Needs Improvement`, `Poor`) and proportional weight normalization when any metric is unavailable.
-- **Gemini AI Recommendation Engine**: Uses the official `google-genai` SDK with structured JSON output (`High`, `Medium`, `Low` priority). Automatically falls back to deterministic Python rules if `GEMINI_API_KEY` is missing or the API fails.
-- **FastAPI Backend + Streamlit Frontend**: Clean separation between API routes, crawling, SEO scoring, AI interpretation, and UI visualization.
+- **Built-in Python Recommendation Engine**: Analyzes real audit results (`app/ai/recommendations.py`) to generate High, Medium, and Low priority recommendations with crawler evidence, business impact, and timeframes—working 100% locally without any API key. Kept modular behind `BaseRecommendationEngine` so an external LLM can optionally be plugged in later.
+- **FastAPI Backend + Streamlit Frontend**: Clean separation between API routes, crawling, SEO scoring, recommendation generation, and UI visualization.
 
 ## Technology Stack
 
 - **Backend**: Python 3.11+ (tested on Python 3.12), FastAPI, Uvicorn, Pydantic
 - **Frontend**: Streamlit, Plotly, Pandas
 - **Crawler & HTML Parsing**: `requests`, `beautifulsoup4`, `urllib.parse`, `urllib.robotparser`
-- **AI Integration**: `google-genai` (Google Gemini API)
+- **Recommendation Engine**: Pure Python deterministic rule engine (`BaseRecommendationEngine` / `PythonRuleBasedRecommendationEngine`)
 - **Testing**: `pytest`, `fastapi.testclient`, `httpx`, mocked HTTP/DNS fixtures
 
 ## System Requirements
 
 - Python 3.11 or higher
 - `pip` package manager
-- Internet connection (only required for live website crawling and optional Gemini API calls)
+- Internet connection (only required when auditing live external websites; automated tests run completely offline)
 
 ## Installation Instructions
 
@@ -58,18 +59,12 @@ A marketing manager can enter a product website URL and run an end-to-end techni
    pip install -r requirements.txt
    ```
 
-## Environment Setup & Gemini API Configuration
+## Environment Setup
 
-1. Copy `.env.example` to `.env`:
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. Open `.env` and set your Google Gemini API key (optional—the app still works using deterministic Python recommendations if omitted):
-   ```env
-   GEMINI_API_KEY=your_api_key_here
-   GEMINI_MODEL=gemini-2.5-flash
-   ```
-   Never commit `.env` or hardcode API keys in source files.
+No external API key is needed. Optionally copy `.env.example` to `.env` if you want to customize crawler defaults:
+```powershell
+Copy-Item .env.example .env
+```
 
 ## Running the Application
 
@@ -97,7 +92,8 @@ Example response:
 {
   "status": "healthy",
   "service": "AI Marketing Intelligence Assistant",
-  "gemini_configured": false
+  "recommendation_engine": "python_rule_based",
+  "external_api_key_required": false
 }
 ```
 
@@ -110,7 +106,7 @@ curl -X POST http://127.0.0.1:8000/api/audit \
 
 ## Running Automated Tests
 
-All tests use local HTML fixtures and mocked HTTP/DNS responses (no live website or Gemini API key required):
+All tests use local HTML fixtures and mocked HTTP/DNS responses (no live website or external API key required):
 ```bash
 pytest -v
 ```
@@ -125,10 +121,10 @@ FastAPI Routes (app/api/routes.py)
         │
         ▼
 Audit Service Orchestrator (app/services/audit_service.py)
-   ├──► Website Crawler (app/crawler/)  ──► SSRF checks, robots.txt, BFS crawl
-   ├──► 5 SEO Analyzers (app/seo/)      ──► Pure Python metric evaluation
-   ├──► Scoring Engine (app/seo/scoring.py) ──► Weighted 0-100 calculation
-   └──► AI Engine (app/ai/recommendations.py) ──► Gemini JSON or Python fallback
+   ├──► Website Crawler (app/crawler/)             ──► SSRF checks, robots.txt, BFS crawl
+   ├──► 5 SEO Analyzers (app/seo/)                 ──► Pure Python metric evaluation
+   ├──► Scoring Engine (app/seo/scoring.py)        ──► Weighted 0-100 calculation
+   └──► Recommendation Engine (app/ai/recommendations.py) ──► Built-in Python rule engine
 ```
 
 ## Project Folder Structure
@@ -195,4 +191,4 @@ ai-marketing-intelligence-assistant/
 - Bounded by default `max_pages=30` and `max_depth=3` so large enterprise sites are sampled rather than exhaustively crawled.
 - Image optimization inspects `alt` attributes rather than image file size, dimensions, or next-gen compression formats.
 - Structured data checks JSON-LD syntax and Schema.org `@type` presence, not full Google Rich Results eligibility.
-- Does not guarantee search rankings or placement in ChatGPT, Perplexity, or Google AI Overviews.
+- Recommendations are generated by deterministic Python rules rather than an external generative LLM, ensuring zero-cost, offline, predictable execution.
