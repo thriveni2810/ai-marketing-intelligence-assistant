@@ -1,30 +1,31 @@
 # Engineering & Product Decisions (`DECISIONS.md`)
 
-## 1. Key Assumptions
-- **Static HTML Crawling**: The crawler fetches server-returned HTML via `requests` + `BeautifulSoup4` rather than running a headless browser (Playwright/Selenium), assuming target sites serve core metadata and links in initial HTML.
-- **Same-Host Scope (with `www.` Canonical Support)**: Internal links must match the effective root host (`scheme + netloc`). If the seed URL redirects from apex to `www.` (or vice versa), the crawler updates the effective root host to avoid misclassifying internal links as external.
-- **Zero-Key Offline Recommendation Execution**: Per updated project requirements, the application runs without any external API key or paid LLM service; only live website crawling requires internet access.
+## 1. Why an External Gemini API Was Not Made Mandatory
+- Requiring a paid or personal `GEMINI_API_KEY` creates a hard setup barrier and causes failures when keys are unavailable, expired, or rate-limited.
+- Making the system run completely locally (except for crawling the target website) ensures reliable evaluation in offline demos, automated CI tests, and beginner environments.
 
-## 2. Resolving Assignment Ambiguities
-- **Title/Meta Scoring**: Each page earns 50 pts for a passing `<title>` (30–60 chars) and 50 pts for a passing `<meta name="description">` (70–160 chars), with 25 pts partial credit for tags outside range and 0 pts for missing tags.
-- **Unvisited Internal Links**: Internal links found on crawled pages that were not fetched as HTML pages receive a cached `HEAD` (fallback `GET`) status check (capped at 50 extra checks) so broken links are caught without exceeding `max_pages`.
-- **Empty `alt=""` Images**: Explicit `alt=""` with `role="presentation"` or `aria-hidden="true"` receives 100 pts; unannotated `alt=""` receives 75 pts and an informational note rather than being treated as a hard missing-ALT error.
-- **Recommendation Prioritization & Clean Audits**: `PythonRuleBasedRecommendationEngine` evaluates 11+ concrete SEO defect types, prioritizes by `(severity, issue_volume)`, and returns `[]` when zero issues are found rather than fabricating advice.
+## 2. Why a Python Recommendation Engine Was Selected
+- `PythonRuleBasedRecommendationEngine` (`app/ai/recommendations.py`) directly inspects the structured metrics produced by `app/seo/` and outputs deterministic, repeatable recommendations.
+- Keeping it behind an abstract `BaseRecommendationEngine` interface preserves modularity so an optional LLM provider can be plugged in later without changing API routes or UI code.
 
-## 3. Why the Three Optional SEO Metrics Were Selected
-1. **Heading Structure (H1–H6)**: Directly impacts content scannability, screen-reader accessibility, and topical hierarchy for search engines.
-2. **Image Optimization (ALT Text)**: Product websites rely heavily on imagery; ALT text improves accessibility compliance and image search visibility.
-3. **AI Search Readiness / Structured Data (JSON-LD)**: Schema.org entities (`Organization`, `Product`, `WebSite`, `BreadcrumbList`, `Article`) give search engines and AI systems unambiguous machine-readable context.
+## 3. Why Rule-Based Recommendations Are Appropriate for This Assignment
+- Every SEO defect checked by the application (missing titles, out-of-range meta descriptions, 4xx/5xx internal links, missing/multiple H1s, missing image ALT text, invalid JSON-LD) maps cleanly to clear, actionable marketing fixes backed by exact crawler evidence.
+- Rule-based logic eliminates hallucinated issues, guarantees zero invented scores, and ensures clean audits return `[]`.
 
-## 4. Why the Scoring Weights Were Selected
-- **Title & Meta (30%)** and **Broken Internal Links (25%)** carry 55% combined weight because they are mandatory assignment metrics with the most direct impact on SERP click-through rate and crawlability.
+## 4. Why the Five SEO Metrics Were Selected
+- **Title Tag & Meta Description** and **Broken Internal Links** are mandatory assignment metrics with immediate impact on search snippets and crawlability.
+- **Heading Structure (`H1–H6`)**, **Image Optimization (`ALT` text)**, and **AI Search Readiness (`JSON-LD` / `Schema.org`)** were chosen because they directly affect accessibility, visual search, and machine-readable product context.
+
+## 5. Why the Scoring Weights Were Chosen
+- **Title & Meta (30%)** and **Broken Internal Links (25%)** carry 55% of the total score because they are mandatory fundamentals with the highest user and crawler impact.
 - **Heading Structure (15%)**, **Image Optimization (15%)**, and **AI Search Readiness (15%)** share the remaining 45% equally.
 
-## 5. Handling Unavailable Metrics
-- Unavailable metrics (e.g., Image Optimization when 0 `<img>` tags exist) return `score = None` and `status = "unavailable"`.
-- They are **never** silently awarded 100. Instead, `scoring.py` excludes unavailable metrics and proportionally re-normalizes the weights of evaluated metrics (`effective_weight = base_weight / sum_of_available_weights`).
+## 6. How Unavailable or Unverified Metrics Are Handled
+- Unavailable metrics (e.g., Image Optimization when 0 `<img>` tags exist, or Broken Links if all internal destinations time out) return `score = None` (`unavailable`) instead of a silent `100`.
+- `scoring.py` excludes unavailable metrics and proportionally re-normalizes the weights of evaluated metrics (`effective_weight = weight / sum_of_available_weights`), disclosing the adjustment in `formula_explanation`.
+- Timed-out internal links are reported separately under `inaccessible_links` and are never misclassified as confirmed HTTP 404/500 errors.
 
-## 6. Three Decisions to Revisit With More Time
-1. **Optional Pluggable LLM Adapter**: Implement a secondary subclass of `BaseRecommendationEngine` if an external API key becomes available in the future, while keeping the Python rule engine as the default.
-2. **Headless Browser Fallback**: Add optional Playwright rendering for JavaScript-heavy single-page applications (SPAs).
-3. **Asynchronous Job Queue**: Move large crawls to background jobs with progress polling.
+## 7. Three Technical Decisions to Improve With More Time
+1. **Headless Browser Rendering**: Add an optional Playwright fallback for JavaScript-rendered SPAs.
+2. **Asynchronous Background Audits**: Queue large crawls asynchronously with progress updates instead of a single synchronous HTTP request.
+3. **Expanded Asset & Speed Checks**: Inspect broken `<img>` `src` URLs, image payload sizes, XML sitemaps, and Core Web Vitals indicators.

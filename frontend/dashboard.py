@@ -214,7 +214,9 @@ def main() -> None:
     )
 
     st.title("AI Marketing Intelligence Assistant")
-    st.markdown("An AI-powered website SEO auditing and marketing intelligence tool.")
+    st.markdown(
+        "A website SEO auditing and marketing intelligence tool powered by deterministic Python analysis and rule-based recommendations."
+    )
 
     with st.sidebar:
         st.header("Audit Settings")
